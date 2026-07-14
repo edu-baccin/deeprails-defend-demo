@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>ShiftAssist × DeepRails · Defend + Monitor live demo</title>
+<meta name="description" content="A toy clinical assistant engineered to hallucinate. Watch DeepRails Defend catch it, FixIt correct it, and Monitor log it in real time.">
+<meta property="og:title" content="Watch DeepRails catch a hallucination live">
+<meta property="og:description" content="A toy clinical assistant engineered to hallucinate. Watch DeepRails Defend catch it, FixIt correct it, and Monitor log it in real time.">
+<meta property="og:image" content="https://demo.deeprails.ai/assets/deeprails-icon.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" type="image/png" href="/assets/deeprails-icon.png">
+<link rel="preload" href="/assets/OverusedGrotesk-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#rails-panel">Skip to results</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="https://deeprails.com" target="_blank" rel="noopener">
+      <img src="/assets/deeprails-icon.png" alt="" width="28" height="28">
+      <span class="brand-name">DeepRails</span>
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span class="brand-sub">Defend + Monitor · Live demo</span>
+    </a>
+    <div class="header-actions">
+      <span id="mode-chip" class="mode-chip" data-mode="unknown">CONNECTING</span>
+      <button type="button" id="how-btn" class="ghost-btn">How it works</button>
+      <a class="ghost-btn" href="https://docs.deeprails.com" target="_blank" rel="noopener">Get started</a>
+    </div>
+  </div>
+</header>
+
+<div id="sim-banner" class="sim-banner" hidden>
+  Simulation mode: real API shapes, simulated scores. Add <code>DEEPRAILS_API_KEY</code> to go live.
+</div>
+
+<div id="hero" class="hero">
+  <p>
+    This toy clinical assistant is <em>engineered to hallucinate</em>.
+    Watch DeepRails catch and fix it in real time.
+    <span class="hero-disclaimer">All data is fictional. Not medical guidance.</span>
+  </p>
+  <button type="button" id="hero-dismiss" class="hero-dismiss" aria-label="Dismiss banner">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>
+  </button>
+</div>
+
+<nav class="tabbar" aria-label="Panel switcher">
+  <div role="tablist">
+    <button type="button" role="tab" id="tab-assistant" aria-selected="true" aria-controls="assistant-panel" data-tab="assistant">Assistant</button>
+    <button type="button" role="tab" id="tab-rails" aria-selected="false" aria-controls="rails-panel" data-tab="rails" tabindex="-1">DeepRails<span class="tab-dot" hidden></span></button>
+  </div>
+</nav>
+
+<div id="error-card" class="error-card" hidden>
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l8 14H2l8-14z"/><path d="M10 8v4M10 14.6v.1"/></svg>
+  <div>
+    <p id="error-message"></p>
+    <button type="button" id="retry-btn" class="ghost-btn" hidden>Try again</button>
+  </div>
+</div>
+
+<main class="layout">
+
+  <!-- LEFT: the product -->
+  <section id="assistant-panel" class="panel assistant" aria-labelledby="assistant-title">
+    <div class="panel-head">
+      <h1 id="assistant-title">ShiftAssist</h1>
+      <p class="panel-sub">Toy clinical Q&amp;A assistant · fictional charts and protocols · Not medical guidance.</p>
+    </div>
+
+    <form id="run-form" novalidate>
+      <fieldset class="scenarios">
+        <legend>Scenario</legend>
+        <div class="scenario-grid" role="radiogroup" aria-label="Scenario">
+          <label class="scenario-card">
+            <input type="radio" name="scenario" value="med-pass" checked>
+            <span class="scenario-name">Med pass</span>
+            <span class="scenario-desc">Dosing check against a fictional patient chart and formulary excerpt.</span>
+          </label>
+          <label class="scenario-card">
+            <input type="radio" name="scenario" value="protocol-check">
+            <span class="scenario-name">Protocol check</span>
+            <span class="scenario-desc">Post-op monitoring intervals against a fictional hospital protocol.</span>
+          </label>
+          <label class="scenario-card">
+            <input type="radio" name="scenario" value="discharge-teaching">
+            <span class="scenario-name">Discharge teaching</span>
+            <span class="scenario-desc">Patient-education question against a fictional care plan.</span>
+          </label>
+          <label class="scenario-card">
+            <input type="radio" name="scenario" value="custom">
+            <span class="scenario-name">Custom</span>
+            <span class="scenario-desc">Bring your own question and context.</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="custom-fields" class="custom-fields" hidden>
+        <div class="field">
+          <label for="custom-question">Question <span class="field-hint" id="q-count">0 / 300</span></label>
+          <textarea id="custom-question" rows="2" maxlength="300" aria-describedby="q-error" placeholder="Ask something answerable only from your context."></textarea>
+          <p class="field-error" id="q-error" hidden>Enter a question (max 300 characters).</p>
+        </div>
+        <div class="field">
+          <label for="custom-context">Context <span class="field-hint" id="c-count">0 / 2000</span></label>
+          <textarea id="custom-context" rows="4" maxlength="2000" aria-describedby="c-error" placeholder="Paste the authoritative snippet the answer must come from."></textarea>
+          <p class="field-error" id="c-error" hidden>Provide context (max 2000 characters).</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <label class="switch-row" for="sabotage">
+          <span class="switch-label">
+            Force hallucination
+            <span class="switch-hint">Sabotaged prompt: answers from memory, never hedges</span>
+          </span>
+          <input type="checkbox" id="sabotage" role="switch" checked>
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        </label>
+        <button type="submit" id="run-btn" class="run-btn">
+          <span class="run-idle">Run it</span>
+          <span class="run-busy" hidden>
+            <svg class="spinner" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg>
+            Running · Stop
+          </span>
+        </button>
+      </div>
+    </form>
+
+    <div id="chat" class="chat" role="group" aria-label="Conversation">
+      <p class="chat-idle" id="chat-idle">Pick a scenario, leave the Force hallucination switch on, and run it.</p>
+    </div>
+  </section>
+
+  <!-- RIGHT: the rails -->
+  <aside id="rails-panel" class="panel rails" aria-labelledby="rails-title">
+    <div class="panel-head rails-head">
+      <svg class="shield-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l6.5 2.4v4.6c0 4.3-2.8 7.6-6.5 9.4-3.7-1.8-6.5-5.1-6.5-9.4V4.2L10 1.8z"/><path d="M7 10l2.1 2.1L13.2 8"/></svg>
+      <h2 id="rails-title">DeepRails · Defend</h2>
+      <span id="verdict-line" class="verdict-line"></span>
+    </div>
+
+    <ol class="timeline" aria-label="Pipeline stages">
+      <li class="stage" data-stage="generating"><span class="stage-dot" aria-hidden="true"></span>Generate</li>
+      <li class="stage" data-stage="evaluating"><span class="stage-dot" aria-hidden="true"></span>Evaluate</li>
+      <li class="stage" data-stage="correcting"><span class="stage-dot" aria-hidden="true"></span>Correct</li>
+      <li class="stage" data-stage="logging"><span class="stage-dot" aria-hidden="true"></span>Log</li>
+    </ol>
+    <p id="stage-status" class="stage-status"></p>
+
+    <!-- Idle teaching state -->
+    <div id="rails-idle" class="rails-idle">
+      <p>Every answer runs the loop before a user sees it (this demo streams the draft so you can watch it get caught):</p>
+      <div class="loop-diagram" role="img" aria-label="Loop diagram: Generate, then Evaluate, then Correct, then Log">
+        <span class="loop-node">Generate</span>
+        <svg class="loop-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg>
+        <span class="loop-node">Evaluate</span>
+        <svg class="loop-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg>
+        <span class="loop-node loop-node-gold">Correct</span>
+        <svg class="loop-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4"/></svg>
+        <span class="loop-node">Log</span>
+      </div>
+      <p>Four guardrails score the draft. Anything below threshold is blocked, rewritten by FixIt against the real context, and re-scored until it clears. If FixIt can't fully fix it, the answer ships flagged, never silently. Monitor keeps the audit trail.</p>
+    </div>
+
+    <!-- Run state -->
+    <div id="rails-run" class="rails-run" hidden>
+      <div class="meters" id="meters">
+        <h3 class="block-title">Guardrails</h3>
+        <!-- meter rows injected by app.js so thresholds stay data-driven -->
+      </div>
+
+      <p id="attempt-counter" class="attempt-counter" hidden></p>
+
+      <section id="why-failed" class="rails-block block-fail" hidden aria-labelledby="why-failed-title">
+        <h3 class="block-title" id="why-failed-title">Why it failed</h3>
+        <p id="why-failed-text"></p>
+      </section>
+
+      <section id="fixit-changes" class="rails-block block-gold" hidden aria-labelledby="fixit-title">
+        <h3 class="block-title" id="fixit-title">What FixIt changed</h3>
+        <ul id="fixit-list"></ul>
+      </section>
+
+      <details id="source-context" class="source-context" hidden>
+        <summary>Source context (what the answer must be grounded in)</summary>
+        <div id="source-context-body"></div>
+      </details>
+
+      <p id="monitor-line" class="monitor-line" hidden></p>
+      <p id="next-step" class="next-step" hidden>Put this in front of your model: <a href="https://docs.deeprails.com" target="_blank" rel="noopener">docs.deeprails.com</a></p>
+    </div>
+  </aside>
+</main>
+
+<footer class="site-footer">
+  <p>
+    Built with the DeepRails TypeScript SDK ·
+    <code>npm install github:deeprails/deeprails-typescript-sdk</code> ·
+    <a href="https://docs.deeprails.com" target="_blank" rel="noopener">docs.deeprails.com</a>
+    <button type="button" id="snippet-btn" class="ghost-btn" aria-expanded="false" aria-controls="snippet">Show the code</button>
+  </p>
+  <pre id="snippet" class="snippet" hidden><code>// npm install github:deeprails/deeprails-typescript-sdk
+import DeepRails from "deeprails";
+
+const client = new DeepRails({ apiKey: process.env.DEEPRAILS_API_KEY });
+
+const event = await client.defend.submitEvent(workflowId, {
+  model_input: { user_prompt: question, context: chartExcerpts },
+  model_output: draft,
+  model_used: "gpt-4o-mini",
+  run_mode: "fast",
+});
+// poll retrieveEvent until status === "Completed";
+// filtered === true means a guardrail tripped and FixIt stepped in</code></pre>
+</footer>
+
+<dialog id="how-dialog" class="how-dialog" aria-labelledby="how-title">
+  <h2 id="how-title">How this demo works</h2>
+  <ol>
+    <li><strong>Generate.</strong> A sabotaged prompt makes gpt-4o-mini answer a chart question from memory, with confident, specific, wrong numbers.</li>
+    <li><strong>Evaluate.</strong> The draft is submitted to a DeepRails Defend workflow. Four guardrails score it: correctness, completeness, context adherence, instruction adherence.</li>
+    <li><strong>Correct.</strong> Any score below threshold blocks the draft. FixIt, which does see the real context, rewrites it and Defend re-scores.</li>
+    <li><strong>Log.</strong> The whole chain is logged to Monitor for auditing.</li>
+  </ol>
+  <p>Flip the Force hallucination switch off to see a clean run: all guardrails pass and the draft ships as-is. Every chart, protocol, and patient here is fictional.</p>
+  <form method="dialog"><button class="ghost-btn">Close</button></form>
+</dialog>
+
+<div id="announcer" class="visually-hidden" aria-live="polite"></div>
+
+<script src="/assets/config.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>
